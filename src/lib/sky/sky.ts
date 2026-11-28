@@ -770,12 +770,13 @@ export class Sky {
 		return seat.link?.cell ?? this.cell;
 	}
 
-	/** A link is touched while hovered or focused, and the wordmark while a pointer is over it. */
+	/** A word is touched while a pointer is over it, and a link also while it is lit. */
 	private touched(seat: Borb): boolean {
-		if (seat.link) return seat.link.hovered;
-		const xs = this.borbs.map((b) => b.hx);
-		const ys = this.borbs.map((b) => b.hy);
-		const pad = this.cell;
+		if (seat.link?.hovered) return true;
+		const borbs = seat.link?.borbs ?? this.borbs;
+		const xs = borbs.map((b) => b.hx);
+		const ys = borbs.map((b) => b.hy);
+		const pad = this.cellOf(seat);
 		return [...this.pointers.values()].some(
 			(p) =>
 				p.x >= Math.min(...xs) - pad &&
@@ -1065,7 +1066,7 @@ export class Sky {
 			rate = arrive;
 		}
 
-		for (const cursor of b.link ? [] : this.pointers.values()) {
+		for (const cursor of b.link && (b.link.radius || b.link.hovered) ? [] : this.pointers.values()) {
 			const dx = b.x - cursor.x;
 			const dy = b.y - cursor.y;
 			const dist = Math.hypot(dx, dy);
