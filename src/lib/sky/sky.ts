@@ -526,26 +526,36 @@ export class Sky {
 	}
 
 	/** While a link is hovered in the gather style, the pull that bends a bird at (x, y) into orbit around it. */
+	private get gathers() {
+		return this.linkStyle === 'gather' || this.linkStyle === 'flow';
+	}
+
 	private gather(x: number, y: number): { x: number; y: number; weight: number } | null {
-		if (this.linkStyle !== 'gather' && this.linkStyle !== 'flow') return null;
+		if (!this.gathers) return null;
 		for (const { rect, glow, radius } of this.links) {
 			if (radius || glow < 0.05) continue;
-			const rx = rect.w / 2 + 34;
-			const ry = rect.h / 2 + 34;
-			const ex = (x - rect.x - rect.w / 2) / rx;
-			const ey = (y - rect.y - rect.h / 2) / ry;
-			const ring = Math.hypot(ex, ey) || 1;
+			const { x: dx, y: dy, ring } = this.orbit(rect, x, y);
 			if (ring > GATHER_REACH) continue;
-			const tangent = Math.hypot(ey * rx, ex * ry) || 1;
-			const normal = Math.hypot(ex / rx, ey / ry) || 1;
-			const inward = Math.max(-1, Math.min(1, 1 - ring)) * 1.6;
-			const dx = (-ey * rx) / tangent + (ex / rx / normal) * inward;
-			const dy = (ex * ry) / tangent + (ey / ry / normal) * inward;
-			const length = Math.hypot(dx, dy) || 1;
 			const falloff = ring < GATHER_REACH / 2 ? 1 : (GATHER_REACH - ring) / (GATHER_REACH / 2);
-			return { x: dx / length, y: dy / length, weight: GATHER_WEIGHT * glow * falloff };
+			return { x: dx, y: dy, weight: GATHER_WEIGHT * glow * falloff };
 		}
 		return null;
+	}
+
+	/** The way a bird at (x, y) flies to orbit `rect`, and how many orbits out it is. */
+	private orbit(rect: Rect, x: number, y: number): { x: number; y: number; ring: number } {
+		const rx = rect.w / 2 + 34;
+		const ry = rect.h / 2 + 34;
+		const ex = (x - rect.x - rect.w / 2) / rx;
+		const ey = (y - rect.y - rect.h / 2) / ry;
+		const ring = Math.hypot(ex, ey) || 1;
+		const tangent = Math.hypot(ey * rx, ex * ry) || 1;
+		const normal = Math.hypot(ex / rx, ey / ry) || 1;
+		const inward = Math.max(-1, Math.min(1, 1 - ring)) * 1.6;
+		const dx = (-ey * rx) / tangent + (ex / rx / normal) * inward;
+		const dy = (ex * ry) / tangent + (ey / ry / normal) * inward;
+		const length = Math.hypot(dx, dy) || 1;
+		return { x: dx / length, y: dy / length, ring };
 	}
 
 	/**
@@ -586,7 +596,7 @@ export class Sky {
 
 	/** Birds leave every pointer alone while they circle a hovered link. */
 	private get birdPointers(): Iterable<Point> {
-		return (this.linkStyle === 'gather' || this.linkStyle === 'flow') && this.hovering ? [] : this.pointers.values();
+		return this.gathers && this.hovering ? [] : this.pointers.values();
 	}
 
 	/** How swollen a link's dot is, 0 to 1: the swell spreads from where the hover began and ebbs all at once. */
@@ -800,20 +810,28 @@ export class Sky {
 		heron.bird.perch = this.perchOn(seat, heron.bird);
 	}
 
+	/** A heron leaving a link the birds gather at launches into their orbit; any other launches the shared way. */
 	private takeOff(heron: Heron) {
 		const b = heron.bird;
-		if (this.herons.every((h) => h.bird.landed)) this.launch = rand(0, TAU);
+		const link = heron.seat?.link;
 		heron.seat = null;
 		b.landed = false;
 		heron.timer = rand(...HERON_FLY);
 		b.perch = null;
+		if (link && this.gathers) {
+			const along = this.orbit(link.rect, b.x, b.y);
+			b.vx = along.x * HERON_LAUNCH;
+			b.vy = along.y * HERON_LAUNCH;
+			return;
+		}
+		if (this.herons.every((h) => h === heron || h.bird.landed)) this.launch = rand(0, TAU);
 		b.vx = Math.cos(this.launch) * HERON_LAUNCH;
 		b.vy = Math.sin(this.launch) * HERON_LAUNCH;
 	}
 
 	/** Herons fly a while, then sit on a word until it is touched. One still in the air joins the birds gathering at a hovered link. */
 	private stepHerons(dt: number) {
-		const gathering = (this.linkStyle === 'gather' || this.linkStyle === 'flow') && this.hovering;
+		const gathering = this.gathers && this.hovering;
 		for (const heron of this.herons) {
 			const b = heron.bird;
 			const seat = heron.seat;
