@@ -1,7 +1,7 @@
 {
 	"name": "birdorbs",
 	"short_name": "birdorbs",
-	"description": "birdorbs is an open source organization and the home of Quillmark.",
+	"description": "birdorbs is an open source organization and the home of Quillmark, a schema-driven document framework.",
 	"start_url": ".",
 	"display": "standalone",
 	"background_color": "#ebe9f0",

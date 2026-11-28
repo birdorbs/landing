@@ -31,16 +31,21 @@ export interface SkyLink extends Omit<LinkSpec, 'corner'> {
 	href: string;
 }
 
+/** A link with the anchor the page already holds for it. */
+export interface LaidLink extends Omit<LinkSpec, 'corner'> {
+	anchor: HTMLAnchorElement;
+}
+
 /**
- * Runs the sky on `canvas` until the returned function is called. Each link is drawn in the sky with a real
- * anchor laid over it in the canvas's parent, and so is a button that switches between light and dark. A touch
+ * Runs the sky on `canvas` until the returned function is called. Each link is drawn in the sky with its own
+ * anchor laid over it, and so is a button that switches between light and dark, added to the canvas's parent. A touch
  * has no hover, so a tapped link stays lit for a moment after the finger lifts, and one that is opening its page
  * stays lit until the page is hidden. A finger lights only the link it went down on. One that moves or rests on
  * a link and lifts inside it still opens it, as a mouse would. The birds make way for every finger on the page.
  * The palette follows the system color scheme until that button is pressed; the choice is kept in `localStorage`
  * and mirrored to `data-theme` on the root element.
  */
-export function mountSky(canvas: HTMLCanvasElement, word = 'birdorbs', links: SkyLink[] = []): () => void {
+export function mountSky(canvas: HTMLCanvasElement, word = 'birdorbs', links: LaidLink[] = []): () => void {
 	const ctx = canvas.getContext('2d', { alpha: false })!;
 	const root = document.documentElement;
 	const light = matchMedia('(prefers-color-scheme: light)');
@@ -61,39 +66,49 @@ export function mountSky(canvas: HTMLCanvasElement, word = 'birdorbs', links: Sk
 		if (held >= 0 && held !== focused) sky.hover(held, false);
 		held = -1;
 	};
-	const overlay = <T extends HTMLElement>(control: T, label: string, i: number): T => {
-		control.setAttribute('aria-label', label);
+	const listeners = new AbortController();
+	const { signal } = listeners;
+	const overlay = <T extends HTMLElement>(control: T, i: number): T => {
 		control.draggable = false;
 		control.style.cssText =
 			'position:absolute;padding:0;border:0;background:none;border-radius:8px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-drag:none';
-		control.addEventListener('focus', () => {
-			if (!control.matches(':focus-visible')) return;
-			focused = i;
-			sky.hover(i, true);
-		});
-		control.addEventListener('blur', () => {
-			if (focused !== i) return;
-			focused = -1;
-			if (pointed !== i && held !== i) sky.hover(i, false);
-		});
-		control.addEventListener('click', () => sky.press(i));
-		canvas.parentElement!.append(control);
+		control.addEventListener(
+			'focus',
+			() => {
+				if (!control.matches(':focus-visible')) return;
+				focused = i;
+				sky.hover(i, true);
+			},
+			{ signal }
+		);
+		control.addEventListener(
+			'blur',
+			() => {
+				if (focused !== i) return;
+				focused = -1;
+				if (pointed !== i && held !== i) sky.hover(i, false);
+			},
+			{ signal }
+		);
+		control.addEventListener('click', () => sky.press(i), { signal });
 		return control;
 	};
-	const anchors: HTMLElement[] = links.map(({ text, href }, i) => {
-		const anchor = document.createElement('a');
-		anchor.href = href;
-		anchor.target = '_blank';
-		anchor.rel = 'noopener';
-		anchor.addEventListener('click', () => {
-			if (held !== i) return;
-			clearTimeout(linger);
-			linger = window.setTimeout(letGo, OPEN_LINGER);
-		});
-		return overlay(anchor, text, i);
+	const anchors: HTMLElement[] = links.map(({ anchor }, i) => {
+		anchor.addEventListener(
+			'click',
+			() => {
+				if (held !== i) return;
+				clearTimeout(linger);
+				linger = window.setTimeout(letGo, OPEN_LINGER);
+			},
+			{ signal }
+		);
+		return overlay(anchor, i);
 	});
-	const toggle = overlay(document.createElement('button'), 'Switch between light and dark', links.length);
+	const toggle = overlay(document.createElement('button'), links.length);
 	toggle.type = 'button';
+	toggle.setAttribute('aria-label', 'Switch between light and dark');
+	canvas.parentElement!.append(toggle);
 	toggle.addEventListener('click', () => {
 		chosen = theme() === 'light' ? 'dark' : 'light';
 		root.dataset.theme = chosen;
@@ -253,7 +268,9 @@ export function mountSky(canvas: HTMLCanvasElement, word = 'birdorbs', links: Sk
 		cancelAnimationFrame(frame);
 		clearTimeout(linger);
 		observer.disconnect();
-		for (const anchor of anchors) anchor.remove();
+		listeners.abort();
+		toggle.remove();
+		for (const { anchor } of links) anchor.removeAttribute('style');
 		removeEventListener('pointermove', onMove);
 		document.documentElement.removeEventListener('pointerleave', onLeave);
 		removeEventListener('pointercancel', onLeave);
