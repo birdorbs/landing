@@ -1066,7 +1066,7 @@ export class Sky {
 			rate = arrive;
 		}
 
-		for (const cursor of b.link && (b.link.radius || b.link.hovered) ? [] : this.pointers.values()) {
+		for (const cursor of b.link ? [] : this.pointers.values()) {
 			const dx = b.x - cursor.x;
 			const dy = b.y - cursor.y;
 			const dist = Math.hypot(dx, dy);
