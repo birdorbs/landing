@@ -81,6 +81,8 @@ interface Boid {
 	y: number;
 	vx: number;
 	vy: number;
+	/** The way the bird faces: along its flight, held while it is too slow to show one. */
+	heading: number;
 	size: number;
 	wingSize: number;
 	wingStart: number;
@@ -704,11 +706,14 @@ export class Sky {
 	}
 
 	private spawn(look: Look, size: number, phase: boolean): Boid {
+		const vx = rand(-1, 1) * 100;
+		const vy = rand(-1, 1) * 100;
 		return {
 			x: rand(0, this.width),
 			y: rand(0, this.height),
-			vx: rand(-1, 1) * 100,
-			vy: rand(-1, 1) * 100,
+			vx,
+			vy,
+			heading: Math.atan2(vy, vx),
 			size: size * this.scale,
 			wingSize: (look.wingSize ?? size * (look.wingReach ?? 3)) * this.scale,
 			wingStart: look.wingStart * DEG,
@@ -1102,7 +1107,8 @@ export class Sky {
 		const folded = b.tucks ? tucked : b.perch ? Math.min(1, speed / 60) : 1;
 		const beat = flapAlpha(b.flap);
 		ctx.globalAlpha = beat * b.alpha * folded;
-		const heading = Math.atan2(b.vy, b.vx);
+		if (speed > 6) b.heading = Math.atan2(b.vy, b.vx);
+		const { heading } = b;
 		wings(ctx, b.x, b.y, b.wingSize, heading, b.wingStart, b.wingArc);
 		if (b.tailSize) {
 			ctx.globalAlpha = b.alpha * (1 - TAIL_FADE * (1 - beat / FLAP_PEAK)) * tucked;

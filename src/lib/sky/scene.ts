@@ -116,7 +116,7 @@ export const FLOCKS: FlockSpec[] = [
 		species: 'herons',
 		look: { wingReach: 3, wingStart: 45, wingArc: 125, tail: [1.8, 50], bill: [2.5, 10], tucks: true },
 		flocks: [1, 1],
-		count: [2, 2],
+		count: [4, 4],
 		speed: [95, 110],
 		size: 9,
 		wanders: true,
