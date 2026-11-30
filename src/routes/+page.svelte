@@ -37,7 +37,7 @@
 	}).replace(/</g, '\\u003c');
 
 	const links = [
-		{ text: 'quillmark', href: `${github}/quillmark` },
+		{ text: 'quillmark', href: 'https://quillmark.dev/' },
 		{ text: 'birdorbs on GitHub', href: github, mark: GITHUB_MARK }
 	];
 </script>
@@ -60,8 +60,13 @@
 </svelte:head>
 
 <main>
-	<h1>{name}</h1>
-	<p>{description}</p>
+	<div class="about">
+		<h1>{name}</h1>
+		<p>{description}</p>
+		<p>
+			With Quillmark you define a document format once, as a schema for its fields and a layout for its pages, either a Typst plate or an existing PDF form. Authors then write plain Markdown, and Quillmark validates each document and renders it. It ships as a Rust crate, a Python package, an npm package and a command-line tool, under the Apache 2.0 license.
+		</p>
+	</div>
 	<Sky {links} />
 </main>
 
@@ -74,8 +79,8 @@
 		-webkit-touch-callout: none;
 	}
 
-	h1,
-	p {
+	/* The sky shows the name and links; this text is what screen readers and crawlers get. */
+	.about {
 		position: absolute;
 		width: 1px;
 		height: 1px;
