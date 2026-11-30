@@ -100,7 +100,7 @@ export const FLOCKS: FlockSpec[] = [
 	},
 	{
 		species: 'doves',
-		look: { wingReach: 2.5, wingStart: 30, wingArc: 170, tail: [2.8, 62] },
+		look: { wingReach: 2.5, wingStart: 30, wingArc: 170 },
 		flocks: [1, 1],
 		count: [2, 2],
 		speed: [120, 120],
