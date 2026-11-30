@@ -56,6 +56,7 @@
 	<meta property="og:image:height" content={String(card.height)} />
 	<meta property="og:image:alt" content={card.alt} />
 	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image:alt" content={card.alt} />
 	{@html `<script type="application/ld+json">${structured}</` + `script>`}
 </svelte:head>
 
