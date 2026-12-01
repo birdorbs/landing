@@ -21,8 +21,6 @@ export const BASELINE_ROWS = 7;
 export const ROWS = 9;
 const X_HEIGHT_MIDDLE = 4;
 const MAX_CELL = 22;
-/** The wordmark's counterclockwise tilt, in degrees. */
-const TILT = 24;
 
 export interface Point {
 	x: number;
@@ -59,7 +57,7 @@ export function placeWord(word: string, left: number, top: number, cell: number)
 	return homes;
 }
 
-/** The wordmark, centred across the top of the page and tilted by `TILT`, in column order so a reveal can sweep left to right. */
+/** The wordmark, centred across the top of the page, in column order so a reveal can sweep left to right. */
 export function layoutWord(word: string, width: number, height: number): WordLayout {
 	const columns = columnsOf(word);
 	const cell = Math.min((width * 0.88) / columns, (height * 0.2) / BASELINE_ROWS, MAX_CELL);
@@ -71,16 +69,5 @@ export function layoutWord(word: string, width: number, height: number): WordLay
 		column += glyph[0].length + 1;
 		return centre;
 	});
-	const homes = placeWord(word, left, top, cell);
-	const centre = { x: width / 2, y: top + ((BASELINE_ROWS - 1) / 2) * cell };
-	const turn = (p: Point): Point => {
-		const a = (TILT * Math.PI) / 180;
-		const dx = p.x - centre.x;
-		const dy = p.y - centre.y;
-		return { x: centre.x + dx * Math.cos(a) + dy * Math.sin(a), y: centre.y - dx * Math.sin(a) + dy * Math.cos(a) };
-	};
-	const tilted = homes.map(turn);
-	const drop = Math.max(0, Math.max(56, height * 0.15) + cell / 2 - Math.min(...tilted.map((p) => p.y)));
-	const lower = (p: Point): Point => ({ x: p.x, y: p.y + drop });
-	return { cell, homes: tilted.map(lower), letters: letters.map(turn).map(lower) };
+	return { cell, homes: placeWord(word, left, top, cell), letters };
 }
