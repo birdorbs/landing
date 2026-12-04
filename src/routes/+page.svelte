@@ -5,7 +5,7 @@
 
 	const name = 'birdorbs';
 	const title = 'birdorbs, the open source home of Quillmark';
-	const quillmark = 'a schema-driven document framework that renders Markdown to PDF, SVG, PNG and Word';
+	const quillmark = 'a document framework that maps content to layout, rendering validated PDF, SVG, PNG and Word';
 	const description = `birdorbs is an open source organization and the home of Quillmark, ${quillmark}.`;
 	const github = 'https://github.com/birdorbs';
 	const home = `${page.url.origin}${page.url.pathname.replace(/\/?$/, '/')}`;
